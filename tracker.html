@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Office Days Tracker 2026</title>
+<style>
+  /* CSS Custom Properties (Variables) for consistent theming across light and dark modes */
+  :root {
+    /* Light mode color palette */
+    --color-background-primary: #ffffff;        /* Main white background */
+    --color-background-secondary: #f5f4ee;      /* Subtle light background for cards */
+    --color-background-tertiary: #faf9f5;       /* Lightest background for page */
+    --color-text-primary: #2c2c2a;              /* Main dark text */
+    --color-text-secondary: #5f5e5a;            /* Secondary gray text */
+    --color-text-tertiary: #888780;             /* Tertiary light gray text */
+    --color-border-tertiary: rgba(0,0,0,0.10);  /* Subtle borders */
+    --color-border-secondary: rgba(0,0,0,0.20); /* More visible borders */
+    --border-radius-md: 8px;                    /* Medium border radius */
+    --border-radius-lg: 12px;                   /* Large border radius */
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  /* Dark mode overrides - automatically applied when system prefers dark scheme */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      /* Dark mode color palette */
+      --color-background-primary: #2a2a28;       /* Dark background */
+      --color-background-secondary: #1f1f1d;     /* Slightly darker secondary */
+      --color-background-tertiary: #181816;      /* Darkest background */
+      --color-text-primary: #f0eee6;             /* Light text */
+      --color-text-secondary: #b4b2a9;           /* Secondary light gray */
+      --color-text-tertiary: #888780;            /* Tertiary gray (same as light) */
+      --color-border-tertiary: rgba(255,255,255,0.10);
+      --color-border-secondary: rgba(255,255,255,0.20);
+    }
+  }
+  /* Apply border-box sizing to all elements for consistent width calculations */
+  * { box-sizing: border-box; }
+  /* Main page body styling */
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-text-primary);
+    background: var(--color-background-tertiary);
+    margin: 0;
+    padding: 2rem 1rem;
+    line-height: 1.5;
+  }
+  /* Container limits content width for better readability on large screens */
+  .container { max-width: 1100px; margin: 0 auto; }
+  /* Main heading */
+  h1 { font-size: 22px; font-weight: 500; margin: 0 0 0.25rem; }
+  /* Subtitle text for instructions */
+  .subtitle { font-size: 14px; color: var(--color-text-secondary); margin: 0 0 1.5rem; }
+  /* Main tracker container wrapper */
+  .tracker-wrap { font-family: var(--font-sans); color: var(--color-text-primary); padding: 1rem 0; }
+  /* Grid layout for control cards - responsive, auto-fits cards */
+  .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 1rem; }
+  /* Individual metric card styling */
+  .metric-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1rem; }
+  /* Label text for metric cards */
+  .metric-label { font-size: 12px; color: var(--color-text-secondary); margin: 0 0 4px; }
+  /* Large number display in metric cards */
+  .metric-value { font-size: 20px; font-weight: 500; margin: 0; line-height: 1.2; }
+  /* Smaller subtitle text under metric values */
+  .metric-sub { font-size: 11px; color: var(--color-text-tertiary); margin: 2px 0 0; }
+  /* Legend container showing all day types and their colors */
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 1rem; align-items: center; }
+  /* Individual legend item (color swatch + label) */
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  /* Color swatch boxes in legend */
+  .swatch { width: 14px; height: 14px; border-radius: 3px; border: 0.5px solid var(--color-border-tertiary); }
+  /* Main calendar grid - 4 months per row on desktop */
+  .calendar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  /* Responsive breakpoints for calendar layout */
+  @media (max-width: 900px) { .calendar-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 700px) { .calendar-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .calendar-grid { grid-template-columns: 1fr; } }
+  /* Individual month card container */
+  .month { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px; }
+  /* Month header with title and count */
+  .month-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  /* Month name display */
+  .month-name { font-size: 13px; font-weight: 500; }
+  /* Day count for current month (updates dynamically) */
+  .month-count { font-size: 11px; color: var(--color-text-secondary); }
+  /* Row for each week (week number + 5 weekday cells) */
+  .week-row { display: grid; grid-template-columns: 22px repeat(5, 1fr); gap: 3px; margin-bottom: 3px; align-items: center; }
+  /* Week number display (clickable to toggle away weeks) */
+  .week-num { font-size: 9px; color: var(--color-text-tertiary); text-align: right; padding-right: 2px; cursor: pointer; user-select: none; }
+  /* Week number styling when marked as away */
+  .week-num.away { color: #A32D2D; font-weight: 500; }
+  /* Individual day cell - square button for each weekday */
+  .day-cell { aspect-ratio: 1; border-radius: 3px; border: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; transition: transform 0.08s; background: var(--color-background-primary); color: var(--color-text-secondary); }
+  /* Hover effect - slightly enlarge cell */
+  .day-cell:hover { transform: scale(1.1); border-color: var(--color-border-secondary); }
+  /* Empty cells (weekends, padding) - hidden but take up space */
+  .day-cell.empty { visibility: hidden; }
+  /* Today's date - highlighted with thicker border */
+  .day-cell.today { border: 1.5px solid var(--color-text-primary); font-weight: 500; }
+  /* Away week day - grayed out, strikethrough, not clickable */
+  .day-cell.away { background: #F1EFE8; color: #888780; cursor: not-allowed; text-decoration: line-through; }
+  /* Office day - green background (attended) */
+  .day-cell.office { background: #1D9E75; color: white; border-color: #0F6E56; font-weight: 500; }
+  /* Planned day - amber/yellow background (intended to attend) */
+  .day-cell.planned { background: #FAC775; color: #633806; border-color: #BA7517; font-weight: 500; }
+  /* Past days without office/away status - faded for visual de-emphasis */
+  .day-cell.past:not(.office):not(.away) { opacity: 0.55; }
+  /* Dark mode styling for away cells */
+  @media (prefers-color-scheme: dark) {
+    .day-cell.away { background: #2C2C2A; color: #5F5E5A; }
+  }
+  /* Action buttons container */
+  .actions { display: flex; gap: 8px; margin-top: 1rem; flex-wrap: wrap; }
+  /* Button base styling - transparent with border */
+  button {
+    font-family: inherit; font-size: 13px; padding: 8px 14px;
+    background: transparent; color: var(--color-text-primary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md); cursor: pointer;
+    transition: background 0.15s;
+  }
+  /* Hover state - fills with background color */
+  button:hover { background: var(--color-background-secondary); }
+  /* Active/click state - slight scale down for tactile feedback */
+  button:active { transform: scale(0.98); }
+  /* Number input field styling */
+  input[type="number"] {
+    font-family: inherit; font-size: 14px; padding: 8px 12px;
+    background: var(--color-background-primary); color: var(--color-text-primary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md); width: 100%;
+  }
+  /* Focus state for inputs - blue outline */
+  input[type="number"]:focus { outline: 2px solid #378ADD; outline-offset: -1px; }
+  /* Input field with label container */
+  .input-row { display: flex; flex-direction: column; gap: 4px; background: var(--color-background-secondary); padding: 0.5rem 1rem 0.75rem; border-radius: var(--border-radius-md); }
+  /* Label text above input fields */
+  .input-row label { font-size: 12px; color: var(--color-text-secondary); }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Office Days Tracker — 2026</h1>
+<p class="subtitle">Click a day to cycle: empty → office (green) → planned (amber) → empty. Click the week number to toggle a whole week as away.</p>
+
+<div class="tracker-wrap">
+
+  <!-- Control section: Target input and metric displays (current week, weeks left, pace needed) -->
+  <div class="controls-grid">
+    <div class="input-row">
+      <label for="target-input">Target days / year</label>
+      <input type="number" id="target-input" value="120" min="0" max="260" step="1" />
+    </div>
+    <div class="metric-card">
+      <p class="metric-label">Current week</p>
+      <p class="metric-value" id="current-week">—</p>
+      <p class="metric-sub" id="current-week-sub">of 53</p>
+    </div>
+    <div class="metric-card">
+      <p class="metric-label">Working weeks left</p>
+      <p class="metric-value" id="weeks-left">—</p>
+      <p class="metric-sub" id="weeks-left-sub">excl. away</p>
+    </div>
+    <div class="metric-card">
+      <p class="metric-label">Days needed / week</p>
+      <p class="metric-value" id="pace">—</p>
+      <p class="metric-sub" id="pace-sub">to hit target</p>
+    </div>
+  </div>
+
+  <!-- Metrics section: Office days logged, planned, projected total, away weeks -->
+  <div class="controls-grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
+    <div class="metric-card">
+      <p class="metric-label">Office days logged</p>
+      <p class="metric-value" id="actual-count">0</p>
+      <p class="metric-sub" id="actual-sub">past + this week</p>
+    </div>
+    <div class="metric-card">
+      <p class="metric-label">Planned (future)</p>
+      <p class="metric-value" id="planned-count">0</p>
+      <p class="metric-sub">if you hit them all</p>
+    </div>
+    <div class="metric-card">
+      <p class="metric-label">Projected total</p>
+      <p class="metric-value" id="projected-count">0</p>
+      <p class="metric-sub" id="projected-sub">vs target</p>
+    </div>
+    <div class="metric-card">
+      <p class="metric-label">Away weeks marked</p>
+      <p class="metric-value" id="away-count">0</p>
+      <p class="metric-sub">click week # to toggle</p>
+    </div>
+  </div>
+
+  <!-- Color legend explaining day types -->
+  <div class="legend">
+    <div class="legend-item"><div class="swatch" style="background: var(--color-background-primary);"></div>Empty (click to cycle)</div>
+    <div class="legend-item"><div class="swatch" style="background: #1D9E75; border-color: #0F6E56;"></div>Office day (actual)</div>
+    <div class="legend-item"><div class="swatch" style="background: #FAC775; border-color: #BA7517;"></div>Planned day</div>
+    <div class="legend-item"><div class="swatch" style="background: #F1EFE8;"></div>Away week</div>
+  </div>
+
+  <!-- Calendar container - populated by JavaScript -->
+  <div class="calendar-grid" id="calendar"></div>
+
+  <!-- Action buttons for reset, export, and import -->
+  <div class="actions">
+    <button id="reset-btn">Reset all data</button>
+    <button id="export-btn">Export as JSON</button>
+    <button id="import-btn">Import from JSON</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" />
+  </div>
+
+</div>
+</div>
+
+<script>
+/**
+ * Office Days Tracker 2026
+ * 
+ * Main application logic encapsulated in an IIFE (Immediately Invoked Function Expression).
+ * Manages state, rendering, user interactions, and localStorage persistence.
+ */
+(function() {
+  /* Configuration constants */
+  const YEAR = 2026;                              /* Year being tracked */
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const TODAY = new Date();                        /* Current date */
+  const STORAGE_KEY = 'office_tracker_2026_v1';   /* localStorage key for persistence */
+
+  /**
+   * Application state object
+   * - days: Map of dates (YYYY-MM-DD) to status ('office' = attended, 'planned' = intended)
+   * - awayWeeks: Array of ISO week numbers marked as away (vacation/unavailable)
+   * - target: Target number of office days to achieve by end of year
+   */
+  let state = { days: {}, awayWeeks: [], target: 120 };
+
+  /**
+   * Load application state from localStorage
+   * Initializes with default values if no saved data exists
+   * Also updates the target input field with the loaded value
+   */
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        state = JSON.parse(raw);
+        /* Ensure required properties exist (defensive programming) */
+        if (!state.days) state.days = {};
+        if (!state.awayWeeks) state.awayWeeks = [];
+        if (typeof state.target !== 'number') state.target = 120;
+      }
+    } catch (e) {
+      /* Silently fail on parse error - start fresh */
+    }
+    /* Sync UI with loaded state */
+    document.getElementById('target-input').value = state.target;
+  }
+
+  /**
+   * Persist application state to localStorage
+   * Called after any state change (day toggle, away week toggle, target change)
+   */
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.error('Save failed:', e);
+    }
+  }
+
+  /**
+   * Calculate ISO week number for a given date
+   * Uses ISO 8601 standard: weeks start on Monday, week 1 contains first Thursday
+   * @param {Date} date - The date to get week number for
+   * @returns {number} ISO week number (1-53)
+   */
+  function isoWeek(date) {
+    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const dayNum = d.getUTCDay() || 7;              /* Convert Sunday (0) to 7 for ISO standard */
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);     /* Move to Thursday of the week */
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  }
+
+  /**
+   * Format a date as YYYY-MM-DD string for use as state key
+   * @param {Date} d - The date to format
+   * @returns {string} Date in YYYY-MM-DD format
+   */
+  function fmtDate(d) {
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+
+  /**
+   * Check if two dates represent the same calendar day
+   * @param {Date} a - First date
+   * @param {Date} b - Second date
+   * @returns {boolean} True if both dates are the same day
+   */
+  function isSameDay(a, b) {
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+
+  /**
+   * Build the 12-month calendar grid with all interactive elements
+   * Generates month cards with week rows and day cells
+   * Only includes weekdays (Mon-Fri), excludes weekends
+   * Attaches event listeners for day clicks and week number clicks
+   */
+  function buildCalendar() {
+    const container = document.getElementById('calendar');
+    container.innerHTML = '';  /* Clear any existing calendar */
+
+    /* Build month cards for each month of the year */
+    for (let m = 0; m < 12; m++) {
+      const monthDiv = document.createElement('div');
+      monthDiv.className = 'month';
+
+      /* Create month header with title and day counter */
+      const header = document.createElement('div');
+      header.className = 'month-header';
+      header.innerHTML = `<span class="month-name">${MONTHS[m]}</span><span class="month-count" data-month="${m}">0d</span>`;
+      monthDiv.appendChild(header);
+
+      /* Build weeks map for this month (only weekdays) */
+      const lastOfMonth = new Date(YEAR, m + 1, 0);  /* Get last day of month */
+      const weeks = {};                               /* Group dates by ISO week */
+      for (let day = 1; day <= lastOfMonth.getDate(); day++) {
+        const d = new Date(YEAR, m, day);
+        const dow = d.getDay();
+        if (dow === 0 || dow === 6) continue;  /* Skip weekends */
+        const wk = isoWeek(d);
+        if (!weeks[wk]) weeks[wk] = {};
+        weeks[wk][dow] = d;                    /* Store date by day of week (1-5) */
+      }
+
+      /* Create row for each week (sorted by week number) */
+      Object.keys(weeks).sort((a,b) => Number(a)-Number(b)).forEach(wk => {
+        const row = document.createElement('div');
+        row.className = 'week-row';
+
+        /* Create week number label (clickable to toggle away) */
+        const weekLabel = document.createElement('div');
+        weekLabel.className = 'week-num';
+        weekLabel.textContent = 'W' + wk;
+        weekLabel.dataset.week = wk;
+        weekLabel.title = 'Click to toggle away week';
+        weekLabel.addEventListener('click', () => toggleAwayWeek(Number(wk)));
+        row.appendChild(weekLabel);
+
+        /* Create day cells for each weekday (Mon-Fri) */
+        for (let dow = 1; dow <= 5; dow++) {
+          const cell = document.createElement('div');
+          cell.className = 'day-cell';
+          const d = weeks[wk][dow];
+          if (!d) {
+            /* No date for this weekday (outside month range) - hidden placeholder */
+            cell.classList.add('empty');
+          } else {
+            /* Real date - show number and attach click handler */
+            cell.textContent = d.getDate();
+            cell.dataset.date = fmtDate(d);
+            cell.dataset.week = wk;
+            cell.addEventListener('click', () => cycleDay(d));
+          }
+          row.appendChild(cell);
+        }
+
+        monthDiv.appendChild(row);
+      });
+
+      container.appendChild(monthDiv);
+    }
+  }
+
+  /**
+   * Handle day cell click - cycle through states: empty → office → planned → empty
+   * No action if the day is part of an away week
+   * @param {Date} date - The clicked date
+   */
+  function cycleDay(date) {
+    const key = fmtDate(date);
+    const wk = isoWeek(date);
+    /* Ignore clicks on days in away weeks */
+    if (state.awayWeeks.includes(wk)) return;
+
+    /* Cycle through states */
+    const current = state.days[key];
+    if (!current) state.days[key] = 'office';       /* Empty → office */
+    else if (current === 'office') state.days[key] = 'planned';  /* Office → planned */
+    else delete state.days[key];                     /* Planned → empty */
+
+    saveState();
+    render();                                        /* Update UI */
+  }
+
+  /**
+   * Toggle a week as "away" (vacation/unavailable)
+   * When marking as away, clears any day entries for that week
+   * @param {number} wk - ISO week number to toggle
+   */
+  function toggleAwayWeek(wk) {
+    const idx = state.awayWeeks.indexOf(wk);
+    if (idx >= 0) {
+      /* Already away - remove from away list */
+      state.awayWeeks.splice(idx, 1);
+    } else {
+      /* Not away - add to away list and clear day entries */
+      state.awayWeeks.push(wk);
+    }
+
+    if (idx < 0) {
+      /* Just marked as away - clear any day entries in this week */
+      Object.keys(state.days).forEach(k => {
+        const d = new Date(k + 'T00:00:00');
+        if (isoWeek(d) === wk) delete state.days[k];
+      });
+    }
+
+    saveState();
+    render();
+  }
+
+  /**
+   * Main render function - updates all metrics and visual indicators
+   * Called after any state change
+   * Recalculates all metrics from current state
+   */
+  function render() {
+    /* Update target from input field */
+    const targetInput = document.getElementById('target-input');
+    const targetVal = parseInt(targetInput.value, 10);
+    if (!isNaN(targetVal) && targetVal >= 0) state.target = targetVal;
+
+    /* Current week display */
+    const currentWk = isoWeek(TODAY);
+    const inYear = TODAY.getFullYear() === YEAR;
+    document.getElementById('current-week').textContent = inYear ? 'W' + currentWk : '—';
+
+    /* Calculate total working weeks (all weekdays in year) */
+    const allWeeks = new Set();
+    for (let m = 0; m < 12; m++) {
+      const last = new Date(YEAR, m+1, 0).getDate();
+      for (let day = 1; day <= last; day++) {
+        const d = new Date(YEAR, m, day);
+        const dow = d.getDay();
+        if (dow >= 1 && dow <= 5) allWeeks.add(isoWeek(d));
+      }
+    }
+    const totalWeeks = allWeeks.size;
+    document.getElementById('current-week-sub').textContent = 'of ' + totalWeeks;
+
+    /* Count office and planned days */
+    let officeCount = 0, plannedCount = 0;
+    Object.entries(state.days).forEach(([key, type]) => {
+      const d = new Date(key + 'T00:00:00');
+      if (d.getFullYear() !== YEAR) return;
+      if (type === 'office') officeCount++;
+      else if (type === 'planned') plannedCount++;
+    });
+
+    /* Calculate working weeks remaining (accounting for away weeks) */
+    const weeksLeftRaw = inYear
+      ? Array.from(allWeeks).filter(w => w >= currentWk).length
+      : totalWeeks;
+    const awayLeft = state.awayWeeks.filter(w => !inYear || w >= currentWk).length;
+    const weeksLeftWorking = Math.max(0, weeksLeftRaw - awayLeft);
+
+    document.getElementById('weeks-left').textContent = weeksLeftWorking;
+    document.getElementById('weeks-left-sub').textContent = awayLeft > 0 ? `${weeksLeftRaw} − ${awayLeft} away` : 'excl. away';
+
+    /* Calculate pace needed to hit target */
+    const remaining = Math.max(0, state.target - officeCount);
+    const pace = weeksLeftWorking > 0 ? (remaining / weeksLeftWorking) : 0;
+    const paceEl = document.getElementById('pace');
+    const paceSub = document.getElementById('pace-sub');
+    if (remaining === 0) {
+      /* Target already met */
+      paceEl.textContent = '✓';
+      paceSub.textContent = 'target met';
+    } else if (weeksLeftWorking === 0) {
+      /* No weeks left - show shortfall */
+      paceEl.textContent = '—';
+      paceSub.textContent = remaining + ' short';
+    } else {
+      /* Show days per week needed */
+      paceEl.textContent = pace.toFixed(1);
+      paceSub.textContent = remaining + ' days left';
+    }
+
+    /* Update count displays */
+    document.getElementById('actual-count').textContent = officeCount;
+    document.getElementById('planned-count').textContent = plannedCount;
+    const projected = officeCount + plannedCount;
+    document.getElementById('projected-count').textContent = projected;
+    const diff = projected - state.target;
+    document.getElementById('projected-sub').textContent =
+      diff === 0 ? 'exactly on target' :
+      diff > 0 ? `+${diff} above target` :
+      `${diff} below target`;
+    document.getElementById('away-count').textContent = state.awayWeeks.length;
+
+    /* Update day cell visual states */
+    document.querySelectorAll('.day-cell[data-date]').forEach(cell => {
+      cell.classList.remove('office', 'planned', 'away', 'today', 'past');
+      const key = cell.dataset.date;
+      const wk = Number(cell.dataset.week);
+      const d = new Date(key + 'T00:00:00');
+
+      if (state.awayWeeks.includes(wk)) {
+        /* Day is in an away week */
+        cell.classList.add('away');
+      } else {
+        /* Apply status based on state */
+        const type = state.days[key];
+        if (type === 'office') cell.classList.add('office');
+        else if (type === 'planned') cell.classList.add('planned');
+      }
+
+      /* Mark today and past days */
+      if (inYear && isSameDay(d, TODAY)) cell.classList.add('today');
+      else if (d < TODAY && !state.days[key]) cell.classList.add('past');
+    });
+
+    /* Update week number styling for away weeks */
+    document.querySelectorAll('.week-num').forEach(el => {
+      const wk = Number(el.dataset.week);
+      el.classList.toggle('away', state.awayWeeks.includes(wk));
+    });
+
+    /* Update day counts in month headers */
+    document.querySelectorAll('.month-count').forEach(el => {
+      const m = Number(el.dataset.month);
+      let count = 0;
+      Object.entries(state.days).forEach(([key, type]) => {
+        const d = new Date(key + 'T00:00:00');
+        if (d.getFullYear() === YEAR && d.getMonth() === m && (type === 'office' || type === 'planned')) count++;
+      });
+      el.textContent = count + 'd';
+    });
+  }
+
+  /* Event listener: Target input field changes */
+  document.getElementById('target-input').addEventListener('input', () => {
+    state.target = parseInt(document.getElementById('target-input').value, 10) || 0;
+    saveState();
+    render();
+  });
+
+  /* Event listener: Reset button - clear all tracked data */
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    if (confirm('Clear all office days, planned days, and away weeks?')) {
+      state = { days: {}, awayWeeks: [], target: state.target };
+      saveState();
+      render();
+    }
+  });
+
+  /* Event listener: Export button - download state as JSON file */
+  document.getElementById('export-btn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'office-tracker-2026-backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  /* Event listener: Import button - trigger file picker */
+  document.getElementById('import-btn').addEventListener('click', () => {
+    document.getElementById('import-file').click();
+  });
+
+  /* Event listener: File picker - import JSON state */
+  document.getElementById('import-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        /* Validate imported data has required structure */
+        if (data.days && data.awayWeeks !== undefined) {
+          state = data;
+          if (typeof state.target !== 'number') state.target = 120;
+          document.getElementById('target-input').value = state.target;
+          saveState();
+          render();
+        } else {
+          alert('Invalid file format');
+        }
+      } catch (err) {
+        alert('Could not parse file');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  /* Application initialization */
+  loadState();        /* Load persisted state from localStorage */
+  buildCalendar();    /* Generate calendar structure */
+  render();           /* Initial UI render */
+})();
+</script>
+</body>
+</html>

@@ -18,7 +18,7 @@ It's designed for a hybrid working pattern where the requirement is an annual to
 
 ## Getting started
 
-1. Download `office-days-tracker-2026.html`.
+1. Download `tracker.html`.
 2. Double-click it to open in your default browser (Chrome, Edge, Firefox, Safari — all fine).
 
 That's it. There's nothing to install and it works fully offline.

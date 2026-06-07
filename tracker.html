@@ -24,7 +24,7 @@
   @media (prefers-color-scheme: dark) {
     :root {
       /* Dark mode color palette */
-      --color-background-primary: #2a2a28;       /* Dark  fbackground */
+      --color-background-primary: #2a2a28;       /* Dark background */
       --color-background-secondary: #1f1f1d;     /* Slightly darker secondary */
       --color-background-tertiary: #181816;      /* Darkest background */
       --color-text-primary: #f0eee6;             /* Light text */
@@ -103,8 +103,10 @@
   .day-cell.office { background: #1D9E75; color: white; border-color: #0F6E56; font-weight: 500; }
   /* Planned day - amber/yellow background (intended to attend) */
   .day-cell.planned { background: #FAC775; color: #633806; border-color: #BA7517; font-weight: 500; }
+  /* Annual leave day - purple background */
+  .day-cell.annual-leave { background: #9B72CF; color: white; border-color: #7A52AF; font-weight: 500; }
   /* Past days without office/away status - faded for visual de-emphasis */
-  .day-cell.past:not(.office):not(.away) { opacity: 0.55; }
+  .day-cell.past:not(.office):not(.away):not(.annual-leave) { opacity: 0.55; }
   /* Dark mode styling for away cells */
   @media (prefers-color-scheme: dark) {
     .day-cell.away { background: #2C2C2A; color: #5F5E5A; }
@@ -142,7 +144,7 @@
 <div class="container">
 
 <h1>Office Days Tracker — 2026</h1>
-<p class="subtitle">Click a day to cycle: empty → office (green) → planned (amber) → empty. Click the week number to toggle a whole week as away.</p>
+<p class="subtitle">Click a day to cycle: empty → office (green) → planned (amber) → annual leave (purple) → empty. Click the week number to toggle a whole week as away.</p>
 
 <div class="tracker-wrap">
 
@@ -187,6 +189,11 @@
       <p class="metric-sub" id="projected-sub">vs target</p>
     </div>
     <div class="metric-card">
+      <p class="metric-label">Annual leave days</p>
+      <p class="metric-value" id="annual-leave-count">0</p>
+      <p class="metric-sub">marked this year</p>
+    </div>
+    <div class="metric-card">
       <p class="metric-label">Away weeks marked</p>
       <p class="metric-value" id="away-count">0</p>
       <p class="metric-sub">click week # to toggle</p>
@@ -198,6 +205,7 @@
     <div class="legend-item"><div class="swatch" style="background: var(--color-background-primary);"></div>Empty (click to cycle)</div>
     <div class="legend-item"><div class="swatch" style="background: #1D9E75; border-color: #0F6E56;"></div>Office day (actual)</div>
     <div class="legend-item"><div class="swatch" style="background: #FAC775; border-color: #BA7517;"></div>Planned day</div>
+    <div class="legend-item"><div class="swatch" style="background: #9B72CF; border-color: #7A52AF;"></div>Annual leave</div>
     <div class="legend-item"><div class="swatch" style="background: #F1EFE8;"></div>Away week</div>
   </div>
 
@@ -219,6 +227,7 @@
 /**
  * Office Days Tracker 2026
  * 
+ * Main application logic encapsulated in an IIFE (Immediately Invoked Function Expression).
  * Manages state, rendering, user interactions, and localStorage persistence.
  */
 (function() {
@@ -388,9 +397,10 @@
 
     /* Cycle through states */
     const current = state.days[key];
-    if (!current) state.days[key] = 'office';       /* Empty → office */
-    else if (current === 'office') state.days[key] = 'planned';  /* Office → planned */
-    else delete state.days[key];                     /* Planned → empty */
+    if (!current) state.days[key] = 'office';                          /* Empty → office */
+    else if (current === 'office') state.days[key] = 'planned';        /* Office → planned */
+    else if (current === 'planned') state.days[key] = 'annual-leave';  /* Planned → annual leave */
+    else delete state.days[key];                                        /* Annual leave → empty */
 
     saveState();
     render();                                        /* Update UI */
@@ -452,13 +462,14 @@
     const totalWeeks = allWeeks.size;
     document.getElementById('current-week-sub').textContent = 'of ' + totalWeeks;
 
-    /* Count office and planned days */
-    let officeCount = 0, plannedCount = 0;
+    /* Count office, planned, and annual leave days */
+    let officeCount = 0, plannedCount = 0, annualLeaveCount = 0;
     Object.entries(state.days).forEach(([key, type]) => {
       const d = new Date(key + 'T00:00:00');
       if (d.getFullYear() !== YEAR) return;
       if (type === 'office') officeCount++;
       else if (type === 'planned') plannedCount++;
+      else if (type === 'annual-leave') annualLeaveCount++;
     });
 
     /* Calculate working weeks remaining (accounting for away weeks) */
@@ -493,6 +504,7 @@
     /* Update count displays */
     document.getElementById('actual-count').textContent = officeCount;
     document.getElementById('planned-count').textContent = plannedCount;
+    document.getElementById('annual-leave-count').textContent = annualLeaveCount;
     const projected = officeCount + plannedCount;
     document.getElementById('projected-count').textContent = projected;
     const diff = projected - state.target;
@@ -504,7 +516,7 @@
 
     /* Update day cell visual states */
     document.querySelectorAll('.day-cell[data-date]').forEach(cell => {
-      cell.classList.remove('office', 'planned', 'away', 'today', 'past');
+      cell.classList.remove('office', 'planned', 'annual-leave', 'away', 'today', 'past');
       const key = cell.dataset.date;
       const wk = Number(cell.dataset.week);
       const d = new Date(key + 'T00:00:00');
@@ -517,6 +529,7 @@
         const type = state.days[key];
         if (type === 'office') cell.classList.add('office');
         else if (type === 'planned') cell.classList.add('planned');
+        else if (type === 'annual-leave') cell.classList.add('annual-leave');
       }
 
       /* Mark today and past days */
@@ -551,7 +564,7 @@
 
   /* Event listener: Reset button - clear all tracked data */
   document.getElementById('reset-btn').addEventListener('click', () => {
-    if (confirm('Clear all office days, planned days, and away weeks?')) {
+    if (confirm('Clear all office days, planned days, annual leave, and away weeks?')) {
       state = { days: {}, awayWeeks: [], target: state.target };
       saveState();
       render();
